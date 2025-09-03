@@ -1,25 +1,26 @@
-import logo from './logo.svg';
-import './App.css';
+import * as React from 'react';
+import { Admin, Resource, List, Datagrid, TextField, ReferenceField } from 'react-admin';
+import authProvider from './authProvider';
+import dataProvider from './dataProvider';
 
-function App() {
-  return (
-    <div className="App">
-      <header className="App-header">
-        <img src={logo} className="App-logo" alt="logo" />
-        <p>
-          Edit <code>src/App.js</code> and save to reload.
-        </p>
-        <a
-          className="App-link"
-          href="https://reactjs.org"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Learn React
-        </a>
-      </header>
-    </div>
-  );
-}
+const EmployeeList = () => (
+    <List resource="employees" title="Employees">
+        <Datagrid rowClick="edit">
+            <TextField source="name" />
+            <TextField source="email" />
+            <ReferenceField source="role_id" reference="roles">
+                <TextField source="name" />
+            </ReferenceField>
+            <TextField source="department" />
+        </Datagrid>
+    </List>
+);
+
+const App = () => (
+    <Admin authProvider={authProvider} dataProvider={dataProvider}>
+        <Resource name="employees" list={EmployeeList} />
+        <Resource name="roles" />
+    </Admin>
+);
 
 export default App;
