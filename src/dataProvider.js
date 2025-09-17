@@ -113,9 +113,13 @@ const dataProvider = {
     // ===== Update (optional) =====
     update: async (resource, params) => {
         try {
-            const response = await axios.put(`${apiUrl}/${resource}/${params.id}`, params.data, {
-                headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
-            });
+            const response = await axios.put(
+                `${apiUrl}/${resource}/${params.id}`,
+                params.data,
+                {
+                    headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
+                }
+            );
 
             let data;
             if (resource === 'employees') {
@@ -126,8 +130,15 @@ const dataProvider = {
 
             return { data };
         } catch (error) {
-            console.error(`Error updating ${resource}:`, error);
-            throw error;
+            let message = "Unknown error";
+
+            if (error.response && error.response.data) {
+                message = error.response.data.error || JSON.stringify(error.response.data);
+            } else if (error.message) {
+                message = error.message;
+            }
+
+            throw new Error(message);
         }
     },
 
@@ -140,10 +151,43 @@ const dataProvider = {
 
             return { data: { id: params.id } };
         } catch (error) {
-            console.error(`Error deleting ${resource}:`, error);
-            throw error;
+            let message = "Unknown error";
+
+            if (error.response && error.response.data) {
+                message = error.response.data.error || JSON.stringify(error.response.data);
+            } else if (error.message) {
+                message = error.message;
+            }
+
+            throw new Error(message);
         }
     },
+    deleteMany: async (resource, params) => {
+        try {
+            await Promise.all(
+                params.ids.map(id =>
+                    axios.delete(`${apiUrl}/${resource}/${id}`, {
+                        headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
+                    })
+                )
+            );
+
+            return { data: params.ids }; // successful deletion
+        } catch (error) {
+            let message = "Unknown error";
+
+            // check if backend sent a proper error response
+            if (error.response && error.response.data) {
+                // backend might send { error: "insufficient permission" }
+                message = error.response.data.error || JSON.stringify(error.response.data);
+            } else if (error.message) {
+                message = error.message;
+            }
+
+            // React-Admin will show this message as a notification
+            throw new Error(message);
+        }
+    }
 };
 
 export default dataProvider;
